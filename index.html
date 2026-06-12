@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aron, waar wil je wonen in Nijmegen?</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1f2430; --line:#2a3140;
+    --txt:#e7ebf2; --muted:#9aa4b2; --accent:#c8102e; --accent2:#e63950;
+    --good:#3ecf8e; --warn:#f0a830;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--txt);line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+  header{border-bottom:1px solid var(--line)}
+  .hero{width:100%;line-height:0}
+  .hero img{display:block;width:100%;height:auto}
+  .htxt{padding:12px 22px 14px}
+  header h1{margin:0;font-size:20px;letter-spacing:.2px}
+  header p{margin:0;color:var(--muted);font-size:13px}
+  .chat{flex:1;padding:18px 22px;overflow-y:auto}
+  .msg{margin:0 0 14px;max-width:88%}
+  .bot .bubble{background:var(--panel2);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:12px 14px}
+  .me{margin-left:auto;text-align:right}
+  .me .bubble{background:var(--accent);color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;display:inline-block}
+  .bubble{font-size:15px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+  .opt{background:var(--panel);border:1px solid var(--line);color:var(--txt);
+    padding:9px 13px;border-radius:10px;cursor:pointer;font-size:14px;transition:.12s}
+  .opt:hover{border-color:var(--accent2);background:var(--panel2)}
+  .progress{height:4px;background:var(--panel2)}
+  .bar{height:100%;background:var(--accent);width:0;transition:width .3s}
+  /* results */
+  .results{padding:6px 22px 30px}
+  .res-h{font-size:13px;color:var(--muted);margin:14px 0 10px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px;position:relative}
+  .card.top{border-color:var(--accent)}
+  .rank{position:absolute;top:-10px;left:16px;background:var(--accent);color:#fff;
+    font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px}
+  .card h3{margin:6px 0 2px;font-size:18px}
+  .match{font-size:13px;color:var(--good);font-weight:600}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin:12px 0 6px}
+  .kv{font-size:13.5px}
+  .kv .k{color:var(--muted);display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+  .kv .v{font-weight:500}
+  .dots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--line)}
+  .dot.on{background:var(--accent2)}
+  .why{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+  .why b{color:var(--txt)}
+  .footer{padding:0 22px 26px}
+  @media (max-width:560px){
+    .htxt{padding:12px 16px}
+    header h1{font-size:18px}
+    .chat{padding:14px 16px}
+    .results{padding:6px 16px 30px}
+    .footer{padding:0 16px 24px}
+    .grid{grid-template-columns:1fr 1fr;gap:8px 12px}
+    .msg{max-width:94%}
+    .opt{font-size:13.5px;padding:9px 12px}
+  }
+  @media (max-width:380px){ .grid{grid-template-columns:1fr} }
+  .note{font-size:12px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;padding:12px 14px;margin-top:8px}
+  .note b{color:var(--warn)}
+  .btn{background:var(--accent);color:#fff;border:none;padding:11px 18px;border-radius:10px;
+    font-size:14px;cursor:pointer;margin-top:14px}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  .btn:hover{background:var(--accent2)}
+  a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="hero">
+      <img src="Aron.svg" alt="Aron, waar wil je wonen? De Stevenskerk in Nijmegen">
+    </div>
+  </header>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <div class="chat" id="chat"></div>
+  <div class="footer" id="footer"></div>
+</div>
+
+<script>
+/* ---------- DATA ----------
+   Bron afstanden: fietstijd naar campus Radboud Heyendaal (Heyendaalseweg) en naar
+   centrum (Grote Markt). Alle minuten en huurprijzen zijn SCHATTINGEN, niet
+   gepubliceerde wijkcijfers. Stedelijk anker: gem. kamer ~EUR 599/mnd vrije markt
+   (Q1 2025), SSH& sociaal ~EUR 460 bruto. Scores 0-10 op basis van wijkbeschrijvingen.
+*/
+const WIJKEN = [
+  {naam:"Bottendaal", rent:520, uni:9, centrum:5, super:8, kroeg:7, vibe:9, rust:4,
+   tag:"Klassieke studentenwijk, oude herenhuizen, mix jong en oud"},
+  {naam:"Galgenveld / Heyendaal", rent:470, uni:4, centrum:10, super:7, kroeg:4, vibe:8, rust:5,
+   tag:"Grote SSH&-complexen pal naast de campus"},
+  {naam:"Brakkenstein", rent:480, uni:4, centrum:14, super:7, kroeg:3, vibe:6, rust:8,
+   tag:"Rustig en groen achter de campus, Aldi in de buurt"},
+  {naam:"Stadscentrum", rent:600, uni:14, centrum:1, super:9, kroeg:10, vibe:8, rust:2,
+   tag:"Alles op loopafstand, nachtleven en verenigingen, duurder"},
+  {naam:"Benedenstad", rent:580, uni:15, centrum:3, super:7, kroeg:9, vibe:8, rust:3,
+   tag:"Historisch aan de Waal, veel cafes en sfeer"},
+  {naam:"Nijmegen-Oost (Hengstdal)", rent:510, uni:9, centrum:8, super:7, kroeg:5, vibe:6, rust:7,
+   tag:"Groen en relatief rustig, dicht bij campus en stad"},
+  {naam:"Hazenkamp", rent:500, uni:9, centrum:9, super:8, kroeg:4, vibe:5, rust:7,
+   tag:"Bij het Goffertpark, gemoedelijk, gezinnen en studenten"},
+  {naam:"Wolfskuil", rent:450, uni:15, centrum:10, super:7, kroeg:5, vibe:6, rust:6,
+   tag:"Betaalbaarder, opkomend, Honig-complex met cultuur"},
+  {naam:"Waterkwartier", rent:430, uni:18, centrum:12, super:6, kroeg:5, vibe:5, rust:6,
+   tag:"Goedkoopst, divers, echte Nijmeegse sfeer west van het spoor"},
+  {naam:"Lent", rent:470, uni:20, centrum:11, super:7, kroeg:3, vibe:4, rust:8,
+   tag:"Over de brug, dorps en rustig, sneltrein en bus naar de stad"}
+];
+
+/* ---------- VRAGEN ---------- */
+const VRAGEN = [
+  {id:"budget", q:"Wat is je maximale kamerhuur per maand (incl.)?",
+   opts:[["< EUR 450",450],["EUR 450-550",550],["EUR 550-650",650],["Budget maakt niet uit",9999]]},
+  {id:"prijs", q:"Hoe zwaar weegt een lage prijs voor jou?",
+   opts:[["Niet zo",0],["Een beetje",1],["Belangrijk",2],["Heel belangrijk",3]]},
+  {id:"uni", q:"Hoe belangrijk is een korte fietsafstand naar de campus (Radboud Heyendaal)?",
+   opts:[["Niet zo",0],["Een beetje",1],["Belangrijk",2],["Heel belangrijk",3]]},
+  {id:"centrum", q:"Hoe belangrijk is dicht bij het centrum wonen?",
+   opts:[["Niet zo",0],["Een beetje",1],["Belangrijk",2],["Heel belangrijk",3]]},
+  {id:"vibe", q:"Hoe belangrijk is een studentikoze sfeer (veel studenten om je heen)?",
+   opts:[["Niet zo",0],["Een beetje",1],["Belangrijk",2],["Heel belangrijk",3]]},
+  {id:"kroeg", q:"Hoe belangrijk is nachtleven en kroegen in de buurt?",
+   opts:[["Niet zo",0],["Een beetje",1],["Belangrijk",2],["Heel belangrijk",3]]},
+  {id:"super", q:"Hoe belangrijk is een supermarkt vlakbij?",
+   opts:[["Niet zo",0],["Een beetje",1],["Belangrijk",2],["Heel belangrijk",3]]},
+  {id:"rust", q:"Hoe belangrijk is rust en groen?",
+   opts:[["Niet zo",0],["Een beetje",1],["Belangrijk",2],["Heel belangrijk",3]]}
+];
+
+let step = 0;
+const ans = {};
+const chat = document.getElementById('chat');
+const bar = document.getElementById('bar');
+
+function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
+
+function botMsg(html){
+  const d=document.createElement('div'); d.className='msg bot';
+  d.innerHTML='<div class="bubble">'+html+'</div>'; chat.appendChild(d); scrollDown();
+}
+function meMsg(txt){
+  const d=document.createElement('div'); d.className='msg me';
+  d.innerHTML='<div class="bubble">'+txt+'</div>'; chat.appendChild(d); scrollDown();
+}
+
+function ask(){
+  bar.style.width = (step/VRAGEN.length*100)+'%';
+  if(step>=VRAGEN.length){ return finish(); }
+  const v=VRAGEN[step];
+  botMsg(v.q);
+  const o=document.createElement('div'); o.className='opts msg bot';
+  v.opts.forEach(([label,val])=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=label;
+    b.onclick=()=>{
+      o.remove(); meMsg(label); ans[v.id]=val; step++; setTimeout(ask,250);
+    };
+    o.appendChild(b);
+  });
+  chat.appendChild(o); scrollDown();
+}
+
+/* ---------- SCORING ---------- */
+function score(w){
+  // normaliseer metrics naar 0-1; afstanden omgekeerd (dichterbij = beter)
+  const maxUni=Math.max(...WIJKEN.map(x=>x.uni));
+  const maxCen=Math.max(...WIJKEN.map(x=>x.centrum));
+  const minRent=Math.min(...WIJKEN.map(x=>x.rent));
+  const maxRent=Math.max(...WIJKEN.map(x=>x.rent));
+  return WIJKEN.map(x=>{
+    const nUni=1-(x.uni)/maxUni;
+    const nCen=1-(x.centrum)/maxCen;
+    const nRent=1-(x.rent-minRent)/(maxRent-minRent);
+    let s=0, wsum=0;
+    function add(weight,norm){ s+=weight*norm; wsum+=weight; }
+    add(w.prijs, nRent);
+    add(w.uni, nUni);
+    add(w.centrum, nCen);
+    add(w.vibe, x.vibe/10);
+    add(w.kroeg, x.kroeg/10);
+    add(w.super, x.super/10);
+    add(w.rust, x.rust/10);
+    // basisscore als alles 0 weegt: lichte voorkeur voor brede geschiktheid
+    let base = wsum>0 ? s/wsum : (x.vibe+x.super)/20;
+    // budgetfilter: boven budget -> forse penalty maar niet uitsluiten
+    let overBudget=false;
+    if(x.rent > w.budget){ base *= 0.45; overBudget=true; }
+    return {...x, sc:base, overBudget, nUni, nCen};
+  }).sort((a,b)=>b.sc-a.sc);
+}
+
+function dots(n){ // n op schaal 0-10 -> 5 dots
+  const k=Math.round(n/2); let h='<span class="dots">';
+  for(let i=0;i<5;i++) h+='<span class="dot'+(i<k?' on':'')+'"></span>';
+  return h+'</span>';
+}
+
+function reasons(x,w){
+  const r=[];
+  if(w.uni>=2 && x.uni<=6) r.push("kort fietsen naar de campus ("+x.uni+" min)");
+  if(w.centrum>=2 && x.centrum<=5) r.push("dicht bij het centrum ("+x.centrum+" min)");
+  if(w.vibe>=2 && x.vibe>=8) r.push("uitgesproken studentikoze sfeer");
+  if(w.kroeg>=2 && x.kroeg>=8) r.push("veel kroegen en nachtleven");
+  if(w.prijs>=2 && x.rent<=470) r.push("relatief betaalbaar");
+  if(w.super>=2 && x.super>=8) r.push("supermarkt vlakbij");
+  if(w.rust>=2 && x.rust>=7) r.push("rustig en groen");
+  if(r.length===0) r.push("goede algehele balans op je voorkeuren");
+  return r;
+}
+
+function card(x,i,w){
+  const overTxt = x.overBudget ? ' <span style="color:var(--warn)">(boven je budget)</span>' : '';
+  const why = reasons(x,w).join(', ');
+  return `<div class="card${i===0?' top':''}">
+    <span class="rank">#${i+1}</span>
+    <h3>${x.naam}</h3>
+    <div class="match">${Math.round(x.sc*100)}% match</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:4px">${x.tag}</div>
+    <div class="grid">
+      <div class="kv"><span class="k">Prijsindicatie</span><span class="v">~EUR ${x.rent}/mnd${overTxt}</span></div>
+      <div class="kv"><span class="k">Naar campus</span><span class="v">~${x.uni} min fietsen</span></div>
+      <div class="kv"><span class="k">Naar centrum</span><span class="v">~${x.centrum} min fietsen</span></div>
+      <div class="kv"><span class="k">Supermarkt</span><span class="v">${dots(x.super)}</span></div>
+      <div class="kv"><span class="k">Kroeg / nachtleven</span><span class="v">${dots(x.kroeg)}</span></div>
+      <div class="kv"><span class="k">Studentikoze sfeer</span><span class="v">${dots(x.vibe)}</span></div>
+    </div>
+    <div class="why"><b>Waarom voor jou:</b> ${why}.</div>
+  </div>`;
+}
+
+function finish(){
+  bar.style.width='100%';
+  const w=ans;
+  const ranked=score(w);
+  const top=ranked.slice(0,3);
+  botMsg("Op basis van je antwoorden zijn dit jouw top 3 wijken:");
+  const wrap=document.createElement('div'); wrap.className='results';
+  wrap.innerHTML = top.map((x,i)=>card(x,i,w)).join('');
+  // overige wijken compact
+  const rest=ranked.slice(3).map(x=>`${x.naam} (${Math.round(x.sc*100)}%)`).join(' &middot; ');
+  wrap.innerHTML += `<div class="res-h">Overige wijken op volgorde: ${rest}</div>`;
+  chat.appendChild(wrap);
+
+  document.getElementById('footer').innerHTML =
+    `<div class="note"><b>Let op:</b> huurprijzen en fietstijden zijn schattingen, geen
+     gepubliceerde wijkcijfers. Stedelijk gemiddelde kamer ~EUR 599/mnd op de vrije markt
+     (Q1 2025), SSH&amp;-sociaal ~EUR 460 bruto. Beschikbaarheid wisselt sterk en wachttijden
+     zijn lang. Controleer actuele kamers op Kamernet, SSH&amp; en Huurstunt voordat je kiest.</div>
+     <button class="btn ghost" onclick="location.reload()">Opnieuw beginnen</button>`;
+  scrollDown();
+}
+
+botMsg("Hoi! Ik stel je 8 korte vragen en geef je daarna een top 3 van Nijmeegse wijken. Klik steeds het antwoord dat het best past.");
+setTimeout(ask,500);
+</script>
+</body>
+</html>
