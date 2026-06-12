@@ -70,6 +70,36 @@
   .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
   .btn:hover{background:var(--accent2)}
   a{color:var(--accent2)}
+  /* metric icons */
+  .kv{display:flex;gap:9px;align-items:flex-start}
+  .kv .ic{flex:0 0 auto;width:18px;height:18px;margin-top:1px;color:var(--accent2)}
+  .kv .ic svg{width:18px;height:18px;display:block}
+  .kv .txt{min-width:0}
+  /* mini map */
+  .mapwrap{margin:12px 0 4px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;padding:8px}
+  .mapwrap svg{width:100%;height:auto;display:block}
+  .maplegend{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:11px;color:var(--muted)}
+  .maplegend span{display:inline-flex;align-items:center;gap:4px}
+  .lg-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  /* info button */
+  .ibtn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;
+    margin-left:7px;border-radius:50%;border:1px solid var(--accent2);color:var(--accent2);
+    font-size:11px;font-style:italic;font-weight:700;cursor:pointer;vertical-align:middle;
+    font-family:Georgia,serif;line-height:1;background:transparent}
+  .ibtn:hover{background:var(--accent2);color:#fff}
+  .h3row{display:flex;align-items:center;flex-wrap:wrap}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;
+    align-items:center;justify-content:center;padding:22px;z-index:50}
+  .modal.open{display:flex}
+  .modal .box{background:var(--panel);border:1px solid var(--accent);border-radius:14px;
+    max-width:420px;width:100%;padding:20px 22px;position:relative}
+  .modal h4{margin:0 6px 0 0;font-size:18px}
+  .modal .mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .modal p{margin:0;font-size:14px;color:var(--txt);line-height:1.55}
+  .modal .x{background:transparent;border:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
+  .modal .x:hover{color:var(--txt)}
 </style>
 </head>
 <body>
@@ -84,6 +114,13 @@
   <div class="footer" id="footer"></div>
 </div>
 
+<div class="modal" id="modal" onclick="if(event.target===this)closeInfo()">
+  <div class="box">
+    <div class="mhead"><h4 id="modalTitle"></h4><button class="x" onclick="closeInfo()" aria-label="Sluiten">&times;</button></div>
+    <p id="modalBody"></p>
+  </div>
+</div>
+
 <script>
 /* ---------- DATA ----------
    Bron afstanden: fietstijd naar campus Radboud Heyendaal (Heyendaalseweg) en naar
@@ -92,26 +129,36 @@
    (Q1 2025), SSH& sociaal ~EUR 460 bruto. Scores 0-10 op basis van wijkbeschrijvingen.
 */
 const WIJKEN = [
-  {naam:"Bottendaal", rent:520, uni:9, centrum:5, super:8, kroeg:7, vibe:9, rust:4,
-   tag:"Klassieke studentenwijk, oude herenhuizen, mix jong en oud"},
-  {naam:"Galgenveld / Heyendaal", rent:470, uni:4, centrum:10, super:7, kroeg:4, vibe:8, rust:5,
-   tag:"Grote SSH&-complexen pal naast de campus"},
-  {naam:"Brakkenstein", rent:480, uni:4, centrum:14, super:7, kroeg:3, vibe:6, rust:8,
-   tag:"Rustig en groen achter de campus, Aldi in de buurt"},
-  {naam:"Stadscentrum", rent:600, uni:14, centrum:1, super:9, kroeg:10, vibe:8, rust:2,
-   tag:"Alles op loopafstand, nachtleven en verenigingen, duurder"},
-  {naam:"Benedenstad", rent:580, uni:15, centrum:3, super:7, kroeg:9, vibe:8, rust:3,
-   tag:"Historisch aan de Waal, veel cafes en sfeer"},
-  {naam:"Nijmegen-Oost (Hengstdal)", rent:510, uni:9, centrum:8, super:7, kroeg:5, vibe:6, rust:7,
-   tag:"Groen en relatief rustig, dicht bij campus en stad"},
-  {naam:"Hazenkamp", rent:500, uni:9, centrum:9, super:8, kroeg:4, vibe:5, rust:7,
-   tag:"Bij het Goffertpark, gemoedelijk, gezinnen en studenten"},
-  {naam:"Wolfskuil", rent:450, uni:15, centrum:10, super:7, kroeg:5, vibe:6, rust:6,
-   tag:"Betaalbaarder, opkomend, Honig-complex met cultuur"},
-  {naam:"Waterkwartier", rent:430, uni:18, centrum:12, super:6, kroeg:5, vibe:5, rust:6,
-   tag:"Goedkoopst, divers, echte Nijmeegse sfeer west van het spoor"},
-  {naam:"Lent", rent:470, uni:20, centrum:11, super:7, kroeg:3, vibe:4, rust:8,
-   tag:"Over de brug, dorps en rustig, sneltrein en bus naar de stad"}
+  {naam:"Bottendaal", rent:520, uni:9, centrum:5, super:8, kroeg:7, vibe:9, rust:4, mx:112, my:88,
+   tag:"Klassieke studentenwijk, oude herenhuizen, mix jong en oud",
+   desc:"De klassieke studentenwijk, direct onder het centrum. Veel oude herenhuizen met grote studentenhuizen, gezellige cafes en een mix van studenten en jonge gezinnen. Kort fietsen naar zowel de stad als de campus."},
+  {naam:"Galgenveld / Heyendaal", rent:470, uni:4, centrum:10, super:7, kroeg:4, vibe:8, rust:5, mx:140, my:110,
+   tag:"Grote SSH&-complexen pal naast de campus",
+   desc:"Pal naast de campus, met grote SSH&-complexen rond de Heyendaalseweg. Ideaal als je studie voorop staat en je 's ochtends zo college in wilt rollen. In de wijk zelf is het qua nachtleven wat rustiger."},
+  {naam:"Brakkenstein", rent:480, uni:4, centrum:14, super:7, kroeg:3, vibe:6, rust:8, mx:138, my:146,
+   tag:"Rustig en groen achter de campus, Aldi in de buurt",
+   desc:"Rustig en groen, achter de campus en het Radboudumc. Prettig als je rust zoekt en dicht bij college wilt wonen, met een Aldi in de buurt. Wel verder van het centrum en het uitgaansleven."},
+  {naam:"Stadscentrum", rent:600, uni:14, centrum:1, super:9, kroeg:10, vibe:8, rust:2, mx:115, my:62,
+   tag:"Alles op loopafstand, nachtleven en verenigingen, duurder",
+   desc:"Alles op loopafstand: winkels, kroegen en studentenverenigingen. Levendig en nooit ver van het nachtleven, maar de huren zijn hier het hoogst en het is er druk."},
+  {naam:"Benedenstad", rent:580, uni:15, centrum:3, super:7, kroeg:9, vibe:8, rust:3, mx:131, my:54,
+   tag:"Historisch aan de Waal, veel cafes en sfeer",
+   desc:"Historisch gebied langs de Waal met smalle straatjes, veel cafes en sfeer. Levendig en dicht bij het centrum, alleen wat verder fietsen naar de campus."},
+  {naam:"Nijmegen-Oost (Hengstdal)", rent:510, uni:9, centrum:8, super:7, kroeg:5, vibe:6, rust:7, mx:152, my:76,
+   tag:"Groen en relatief rustig, dicht bij campus en stad",
+   desc:"Groen en relatief rustig, tussen centrum en campus in. Een goede middenweg qua afstand, met een gemoedelijke buurtsfeer en minder studentendrukte."},
+  {naam:"Hazenkamp", rent:500, uni:9, centrum:9, super:8, kroeg:4, vibe:5, rust:7, mx:92, my:112,
+   tag:"Bij het Goffertpark, gemoedelijk, gezinnen en studenten",
+   desc:"Gemoedelijke woonwijk bij het Goffertpark, met een mix van gezinnen en studenten. Genoeg voorzieningen en groen, redelijk centraal maar zonder uitgesproken studentensfeer."},
+  {naam:"Wolfskuil", rent:450, uni:15, centrum:10, super:7, kroeg:5, vibe:6, rust:6, mx:60, my:86,
+   tag:"Betaalbaarder, opkomend, Honig-complex met cultuur",
+   desc:"Betaalbaarder en opkomend, ten westen van het centrum. Het Honig-complex zorgt voor cultuur, festivals en horeca. Een goede optie als je op je budget let."},
+  {naam:"Waterkwartier", rent:430, uni:18, centrum:12, super:6, kroeg:5, vibe:5, rust:6, mx:58, my:54,
+   tag:"Goedkoopst, divers, echte Nijmeegse sfeer west van het spoor",
+   desc:"De goedkoopste optie, ten westen van het spoor langs de Waal. Divers en echt Nijmeegs, met de Honig en culturele plekken in de buurt, maar wel verder fietsen naar de campus."},
+  {naam:"Lent", rent:470, uni:20, centrum:11, super:7, kroeg:3, vibe:4, rust:8, mx:112, my:22,
+   tag:"Over de brug, dorps en rustig, sneltrein en bus naar de stad",
+   desc:"Over de brug, dorps en rustig met veel nieuwbouw. Goedkoper en groen; met de fiets of de sprinter ben je zo in de stad, maar je woont net buiten de drukte."}
 ];
 
 /* ---------- VRAGEN ---------- */
@@ -214,22 +261,76 @@ function reasons(x,w){
   return r;
 }
 
+/* ---------- ICONS (18x18 line icons) ---------- */
+const ICONS = {
+  price:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8a5 5 0 0 0-8 1"/><path d="M17 16a5 5 0 0 1-8-1"/><path d="M5 10.5h8"/><path d="M5 13.5h7"/></svg>',
+  campus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1 2.7 2.5 6 2.5s6-1.5 6-2.5v-5"/></svg>',
+  centrum:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+  super:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 12h10.6L20 7H6"/></svg>',
+  kroeg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h10v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z"/><path d="M16 12h3a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2h-3"/><path d="M7 11V8a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v3"/></svg>',
+  vibe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 6a3 3 0 0 1 0 5"/><path d="M18.5 20a5.5 5.5 0 0 0-3-5"/></svg>'
+};
+
+/* ---------- SCHEMATISCHE MINI-KAART (niet op schaal) ---------- */
+function miniMap(sel){
+  const sup=[[118,66],[136,112],[66,88],[150,82],[138,142],[110,28],[96,106]];
+  const campus=[142,120];
+  let g='';
+  // achtergrond + Waal
+  g+='<rect x="0" y="0" width="200" height="170" rx="8" fill="#141821"/>';
+  g+='<polygon points="0,52 200,30 200,44 0,66" fill="#244a55"/>';
+  g+='<text x="20" y="56" font-size="8" fill="#6fb3c0" font-style="italic">de Waal</text>';
+  // alle wijken (faint)
+  WIJKEN.forEach(z=>{ if(z.naam!==sel.naam) g+=`<circle cx="${z.mx}" cy="${z.my}" r="3.4" fill="#39414f"/>`; });
+  // supermarkten (groen)
+  sup.forEach(p=>{ g+=`<circle cx="${p[0]}" cy="${p[1]}" r="2.7" fill="#3ecf8e"/>`; });
+  // campus (goud, ruit + label)
+  g+=`<rect x="${campus[0]-4}" y="${campus[1]-4}" width="8" height="8" transform="rotate(45 ${campus[0]} ${campus[1]})" fill="#f0a830"/>`;
+  g+=`<text x="${campus[0]}" y="${campus[1]+15}" text-anchor="middle" font-size="7.5" fill="#f0a830" font-weight="700">Campus RU</text>`;
+  // geselecteerde wijk (accent ring + dot + label)
+  g+=`<circle cx="${sel.mx}" cy="${sel.my}" r="9" fill="none" stroke="#e63950" stroke-width="2" opacity=".55"/>`;
+  g+=`<circle cx="${sel.mx}" cy="${sel.my}" r="5.5" fill="#c8102e"/>`;
+  const lbl=sel.naam.split(' ')[0].replace('/','');
+  const ly = sel.my<18 ? sel.my+16 : sel.my-11;
+  g+=`<text x="${sel.mx}" y="${ly}" text-anchor="middle" font-size="9" fill="#fff" font-weight="700" paint-order="stroke" stroke="#0f1115" stroke-width="3">${lbl}</text>`;
+  return `<div class="mapwrap">
+    <svg viewBox="0 0 200 170" role="img" aria-label="Schematische kaart van Nijmegen met ${sel.naam} gemarkeerd">${g}</svg>
+    <div class="maplegend">
+      <span><i class="lg-dot" style="background:#c8102e"></i>${sel.naam}</span>
+      <span><i class="lg-dot" style="background:#f0a830"></i>Campus Radboud</span>
+      <span><i class="lg-dot" style="background:#3ecf8e"></i>supermarkten</span>
+      <span style="opacity:.7">schematisch, niet op schaal</span>
+    </div>
+  </div>`;
+}
+
+function escAttr(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
+
+function openInfo(el){
+  document.getElementById('modalTitle').textContent = el.getAttribute('data-t');
+  document.getElementById('modalBody').textContent = el.getAttribute('data-d');
+  document.getElementById('modal').classList.add('open');
+}
+function closeInfo(){ document.getElementById('modal').classList.remove('open'); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeInfo(); });
+
 function card(x,i,w){
   const overTxt = x.overBudget ? ' <span style="color:var(--warn)">(boven je budget)</span>' : '';
   const why = reasons(x,w).join(', ');
   return `<div class="card${i===0?' top':''}">
     <span class="rank">#${i+1}</span>
-    <h3>${x.naam}</h3>
+    <div class="h3row"><h3>${x.naam}</h3><button class="ibtn" data-t="${escAttr(x.naam)}" data-d="${escAttr(x.desc)}" onclick="openInfo(this)" aria-label="Info over ${escAttr(x.naam)}">i</button></div>
     <div class="match">${Math.round(x.sc*100)}% match</div>
     <div style="font-size:13px;color:var(--muted);margin-top:4px">${x.tag}</div>
     <div class="grid">
-      <div class="kv"><span class="k">Prijsindicatie</span><span class="v">~EUR ${x.rent}/mnd${overTxt}</span></div>
-      <div class="kv"><span class="k">Naar campus</span><span class="v">~${x.uni} min fietsen</span></div>
-      <div class="kv"><span class="k">Naar centrum</span><span class="v">~${x.centrum} min fietsen</span></div>
-      <div class="kv"><span class="k">Supermarkt</span><span class="v">${dots(x.super)}</span></div>
-      <div class="kv"><span class="k">Kroeg / nachtleven</span><span class="v">${dots(x.kroeg)}</span></div>
-      <div class="kv"><span class="k">Studentikoze sfeer</span><span class="v">${dots(x.vibe)}</span></div>
+      <div class="kv"><span class="ic">${ICONS.price}</span><span class="txt"><span class="k">Prijsindicatie</span><span class="v">~EUR ${x.rent}/mnd${overTxt}</span></span></div>
+      <div class="kv"><span class="ic">${ICONS.campus}</span><span class="txt"><span class="k">Naar campus</span><span class="v">~${x.uni} min fietsen</span></span></div>
+      <div class="kv"><span class="ic">${ICONS.centrum}</span><span class="txt"><span class="k">Naar centrum</span><span class="v">~${x.centrum} min fietsen</span></span></div>
+      <div class="kv"><span class="ic">${ICONS.super}</span><span class="txt"><span class="k">Supermarkt</span><span class="v">${dots(x.super)}</span></span></div>
+      <div class="kv"><span class="ic">${ICONS.kroeg}</span><span class="txt"><span class="k">Kroeg / nachtleven</span><span class="v">${dots(x.kroeg)}</span></span></div>
+      <div class="kv"><span class="ic">${ICONS.vibe}</span><span class="txt"><span class="k">Studentikoze sfeer</span><span class="v">${dots(x.vibe)}</span></span></div>
     </div>
+    ${miniMap(x)}
     <div class="why"><b>Waarom voor jou:</b> ${why}.</div>
   </div>`;
 }
@@ -249,9 +350,11 @@ function finish(){
 
   document.getElementById('footer').innerHTML =
     `<div class="note"><b>Let op:</b> huurprijzen en fietstijden zijn schattingen, geen
-     gepubliceerde wijkcijfers. Stedelijk gemiddelde kamer ~EUR 599/mnd op de vrije markt
-     (Q1 2025), SSH&amp;-sociaal ~EUR 460 bruto. Beschikbaarheid wisselt sterk en wachttijden
-     zijn lang. Controleer actuele kamers op Kamernet, SSH&amp; en Huurstunt voordat je kiest.</div>
+     gepubliceerde wijkcijfers. De kaartjes zijn schematisch en niet op schaal; posities
+     van wijken, campus en supermarkten zijn bij benadering. Stedelijk gemiddelde kamer
+     ~EUR 599/mnd op de vrije markt (Q1 2025), SSH&amp;-sociaal ~EUR 460 bruto.
+     Beschikbaarheid wisselt sterk en wachttijden zijn lang. Controleer actuele kamers op
+     Kamernet, SSH&amp; en Huurstunt voordat je kiest.</div>
      <button class="btn ghost" onclick="location.reload()">Opnieuw beginnen</button>`;
   scrollDown();
 }
